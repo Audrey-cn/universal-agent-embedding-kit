@@ -148,3 +148,13 @@ python -m pytest -q                  # 完整测试套件
 ## 📄 许可证
 
 [MIT](LICENSE) · [Changelog](CHANGELOG.md) · [English README](README.md)
+
+---
+
+## 🤝 开放协作：欢迎 Fork、提 Issue 与 PR
+
+本仓库保持开放心态，非常欢迎各位开发者 **Fork 二次开发、提 Issue 交流或提交 Pull Request**！无论你是想把它嵌入自己的 Agent 技术栈、补充新的基准场景、对现有指标提出红队质疑，还是贡献修复与文档，都非常欢迎：
+
+- **欢迎 Fork** —— 在 MIT 协议下自由改造、扩展或集成到你自己的工程中。
+- **欢迎提 [Issue](https://github.com/Audrey-cn/universal-agent-embedding-kit/issues)** —— Bug 反馈、新评测想法、真实会话实测报告与使用疑问都会认真阅读。
+- **欢迎提 [PR](https://github.com/Audrey-cn/universal-agent-embedding-kit/pulls)** —— 从细节修复、文档完善到带证据档位的新模块，统统欢迎！
