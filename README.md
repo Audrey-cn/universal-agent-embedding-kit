@@ -84,7 +84,7 @@ recipes for real hosts are in [`docs/guides/mount-recipes.md`](docs/guides/mount
 Vector memory uses the built-in `SimpleBackend`; install `uaek[memory]` only to enable optional
 sentence-transformers embeddings.
 
-For standalone JavaScript references, see the [recovered BaiLongma primitives](examples/recovered/bailongma/README.md): budget selection, heartbeat context, thread memory, keywords, and privacy write preparation, with original MIT provenance and local unit checks.
+For local deterministic execution, digest-bound human approval, and atomic cancel-vs-publish enforcement, pair UAEK with its companion execution kernel [**RPE-Harness**](https://github.com/Audrey-cn/rpe-harness).
 
 ## 🔬 Honest evidence
 
