@@ -22,13 +22,26 @@
 
 ---
 
-## Why UAEK
+## 🎯 What UAEK Does for Your Agents (When & Why to Use It)
 
-UAEK started as a study of what made a frontier agent built on Anthropic's Claude Fable 5 effective (Fable 5 has since been succeeded by Fable 5.1), working from the hypothesis that **much of the advantage came from engineering, not just the model**. It packages that engineering — verification, adaptive context, effort routing, memory, workflow — as a layer you can embed into *any* agent runtime, and it measures every claim honestly, including where the honest answer is "less impressive than we hoped."
+When you run AI coding agents in daily work—whether **Claude Code, Hermes, Codex, or your own MCP/API agent**—three practical problems show up fast: **costs spike on easy tasks, long chats rot in quality, and agents happily grade their own broken work as "passed."**
+
+**UAEK** plugs into *any* model or agent runtime (via **CLI**, **HTTP API**, or **MCP server**) to fix those three everyday pain points with measurable, red-teamed engineering:
+
+- **💰 Cut Token & Cache Waste (Effort Routing + Cache-Aware Cost Model)** — Stop throwing maximum reasoning at trivial tasks. UAEK classifies task complexity to right-size effort (`src/effort`) and models real prompt/KV-cache economics (`src/cost_model.py`, −43% modeled / warm live spot-check −82%, while honestly warning when cold sessions cost more).
+- **🛡️ Stop Agents from Cheating Their Own Grading (Adversarial Verification)** — Instead of asking an LLM "did you do this right?", UAEK runs execution-grounded adversarial checks (`src/verify`, `src/adversarial_verification.py`), cutting self-grading cheating rates from ~60–71% down to **0%** on the benchmark corpus.
+- **🧠 Prevent Long-Session Context Rot & Compare Platforms Honestly** — Adaptive context filtering keeps accuracy high under heavy context load (`src/context_management.py`), while the cross-platform capability matrix (`src/capability_matrix.py`) objectively grades different models and agent hosts on an **evidence-strength ladder (`①`–`⑤`)** with caveats stated openly.
+
+> **When to use UAEK:** Plug it in when you want to benchmark or govern an AI agent, add MCP tools for verification/effort/memory/workflow in 60 seconds, or measure real token & cache economics across models. *(Looking for a local deterministic execution & human-approval kernel? Pair UAEK with [**RPE-Harness**](https://github.com/Audrey-cn/rpe-harness).)*
+
+<details>
+<summary><strong>Origin &amp; Reference Model Background</strong></summary>
+
+UAEK started as a study of what made a frontier agent built on Anthropic's Claude Fable 5 effective (Fable 5 has since been succeeded by Fable 5.1), working from the hypothesis that **much of the advantage came from engineering, not just the model**.
 
 Claude Fable 5 was released on 2026-06-09, temporarily paused for U.S. export-control compliance on 2026-06-12, and restored globally on 2026-07-01. Its current lifecycle status is **Active (legacy)**; Fable 5.1 has succeeded it, and Anthropic's documented commitment means Fable 5 will not be retired before 2027-06-09. Sources: [Redeploying Fable 5](https://www.anthropic.com/news/redeploying-fable-5) and the [Fable 5 model overview](https://platform.claude.com/docs/en/models/fable-5/overview).
 
-What makes it different isn't a number — it's the **discipline**: every headline metric is red-teamed and reported at its rung on an evidence-strength ladder, with the caveat stated in the open.
+</details>
 
 ## 🚀 Quickstart
 

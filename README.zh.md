@@ -22,13 +22,26 @@
 
 ---
 
-## 为什么是 UAEK
+## 🎯 UAEK 适合什么场景？能给你带来什么好处？
 
-UAEK 始于对一个基于 Anthropic Claude Fable 5 的前沿 Agent 的研究(Fable 5 现已由 Fable 5.1 接替),出发点是一个假设:**它的竞争力很大程度来自工程架构,而不只是模型本身**。UAEK 把那套工程 —— 验证、自适应上下文、Effort 调度、记忆、工作流 —— 提取为可嵌入*任意* Agent 运行时的一层,并对每一项主张做诚实测量,包括那些"测出来没我们想的好"的地方。
+当你日常使用 **Claude Code、Hermes、Codex 或自研 MCP/API Agent** 时，很快会遇到三个最现实的痛点：**简单任务也在烧高价推理、长对话越聊越降智、以及模型自己给自己打分总说“已完成”。**
+
+**UAEK** 是一个可嵌入*任意*模型与 Agent 宿主的工程增强层（支持 **CLI**、**HTTP API** 与 **MCP Server** 三种接入方式），直接解决这三个高频问题：
+
+- **💰 省预算（Effort 动态路由 + 缓存感知成本模型）**——不再把最贵、最重的推理砸在简单任务上。UAEK 自动评估任务复杂度匹配合适力度（`src/effort`），并用真实 Prompt/KV Cache 账本核算热/冷成本（`src/cost_model.py`，建模降本 −43% / 热缓存实测抽检 −82%，同时诚实提示纯冷启动可能更贵）。
+- **🛡️ 防自评作弊（执行级对抗验证）**——别再问模型“你觉得自己做对了吗？”。UAEK 用独立执行级对抗校验取代模型自评（`src/verify`、`src/adversarial_verification.py`），在基准集上把自评作弊率从 ~60–71% 压到 **0%**。
+- **🧠 抗上下文腐烂 + 跨平台客观对比**——长会话按相关性自动筛选压缩上下文，防止精度衰减（`src/context_management.py`）；配套跨平台能力矩阵（`src/capability_matrix.py`）和**证据强度阶梯（`①`–`⑤`）**，所有指标经过红队攻击并摊开说明适用边界。
+
+> **什么时候该用 UAEK？** 当你想 1 分钟给现有 Agent 挂上验证 / 力度路由 / 记忆 / 工作流 MCP 工具、横向对比不同模型与宿主的真实表现，或算清 Prompt Cache 成本账本时直接接入即可。*（如果你还需要本地确定性文件执行与不可绕过的人工审批内核，推荐搭配姊妹项目 [**RPE-Harness**](https://github.com/Audrey-cn/rpe-harness)。）*
+
+<details>
+<summary><strong>项目起源与参考模型背景</strong></summary>
+
+UAEK 始于对一个基于 Anthropic Claude Fable 5 的前沿 Agent 的研究（Fable 5 现已由 Fable 5.1 接替），出发点是一个假设：**它的竞争力很大程度来自工程架构，而不只是模型本身**。
 
 Claude Fable 5 于 2026-06-09 发布，因美国出口管制于 2026-06-12 暂停开放，并于 2026-07-01 全球恢复。当前生命周期状态为 **Active (legacy)**；Fable 5.1 已接替，且按 Anthropic 的官方承诺，Fable 5 最早 2027-06-09 才会退役。官方来源：[Redeploying Fable 5](https://www.anthropic.com/news/redeploying-fable-5) 与 [Fable 5 model overview](https://platform.claude.com/docs/en/models/fable-5/overview)。
 
-它真正的差异不是某个数字,而是一套**纪律**:每个头条指标都经过红队攻击,并按"证据强度阶梯"标注所在的档位,把注意事项摊在明面上。
+</details>
 
 ## 🚀 快速开始
 
