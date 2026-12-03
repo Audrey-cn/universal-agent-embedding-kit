@@ -2,8 +2,10 @@
 
 from .conditional import ConditionalBranch
 from .conditional_workflow import ConditionalWorkflow
+from .csv_template import render_csv_template
 from .dag import DAG
 from .dag_workflow import DAGWorkflow
+from .handoff import create_rpe_handoff
 from .interface import Task, TaskStatus, Workflow, WorkflowResult
 from .parallel import ParallelScheduler
 from .recovery import (
@@ -36,6 +38,8 @@ __all__ = [
     "InjectionRule",
     "make_recoverable",
     "create_fallback_task",
+    "create_rpe_handoff",
+    "render_csv_template",
     "build_workflow",
     "execute_workflow_config",
     "load_workflow_config",

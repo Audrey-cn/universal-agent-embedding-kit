@@ -295,6 +295,617 @@ def workflow(config: str | None):
     sys.exit(0 if result["success"] else 1)
 
 
+@main.command("task-cost-summary")
+@click.option("--ledger", required=True, type=click.Path(dir_okay=False, path_type=Path))
+def task_cost_summary(ledger: Path) -> None:
+    """Summarize all task attempts by cohort and arm, retaining unknown costs."""
+    from src.evidence.task_cost import aggregate_task_cost
+
+    try:
+        result = aggregate_task_cost(ledger)
+    except (ValueError, OSError) as exc:
+        raise click.ClickException(str(exc)) from exc
+    click.echo(json.dumps(result, ensure_ascii=False, allow_nan=False))
+
+
+@main.command("workflow-validate-response")
+@click.option("--packet", required=True, type=click.Path(dir_okay=False, path_type=Path))
+@click.option("--response", required=True, type=click.Path(dir_okay=False, path_type=Path))
+@click.option("--expected-step", required=True, type=click.Path(dir_okay=False, path_type=Path))
+def workflow_validate_response(packet: Path, response: Path, expected_step: Path) -> None:
+    """Check a draft against reviewed caller intent before requesting confirmation."""
+    from src.workflow.planner_response import validate_planner_response
+
+    try:
+        result = validate_planner_response(packet, response, expected_step=expected_step)
+    except (ValueError, OSError) as exc:
+        raise click.ClickException(str(exc)) from exc
+    click.echo(json.dumps(result, ensure_ascii=False, allow_nan=False))
+
+
+@main.command("workflow-bundle-export")
+@click.option("--destination", required=True, type=click.Path(dir_okay=False, path_type=Path))
+@click.option("--receipt", required=True, type=click.Path(dir_okay=False, path_type=Path))
+@click.option("--source", required=True, type=click.Path(dir_okay=False, path_type=Path))
+@click.option("--artifact", required=True, type=click.Path(dir_okay=False, path_type=Path))
+@click.option("--remaining", required=True)
+@click.option(
+    "--remaining-after-next",
+    required=True,
+    help='Caller-reviewed goal after the next step; "" declares terminal completion.',
+)
+@click.option("--constraint", "constraints", multiple=True)
+@click.option("--expected-step", required=True, type=click.Path(dir_okay=False, path_type=Path))
+@click.option("--response", required=True, type=click.Path(dir_okay=False, path_type=Path))
+@click.option("--database", default=None, type=click.Path(dir_okay=False, path_type=Path))
+def workflow_bundle_export(
+    destination: Path,
+    receipt: Path,
+    source: Path,
+    artifact: Path,
+    remaining: str,
+    remaining_after_next: str,
+    constraints: tuple[str, ...],
+    expected_step: Path,
+    response: Path,
+    database: Path | None,
+) -> None:
+    """Package verified CSV evidence and an explicitly checked next response."""
+    import sqlite3
+
+    from src.workflow.portable_handoff import export_rpe_handoff_bundle
+
+    try:
+        result = export_rpe_handoff_bundle(
+            destination,
+            receipt=receipt,
+            source=source,
+            artifact=artifact,
+            remaining=remaining,
+            constraints=list(constraints),
+            remaining_after_next=remaining_after_next,
+            expected_step=expected_step,
+            response=response,
+            database=database,
+        )
+    except (ValueError, TypeError, OSError, sqlite3.Error) as exc:
+        raise click.ClickException(str(exc)) from exc
+    click.echo(json.dumps(result, ensure_ascii=False, allow_nan=False))
+
+
+@main.command("workflow-bundle-verify")
+@click.option("--bundle", required=True, type=click.Path(dir_okay=False, path_type=Path))
+@click.option("--trusted-sha256", required=True)
+def workflow_bundle_verify(bundle: Path, trusted_sha256: str) -> None:
+    """Verify a fixed bundle against a caller-trusted outer SHA-256."""
+    from src.workflow.portable_handoff import verify_rpe_handoff_bundle
+
+    try:
+        result = verify_rpe_handoff_bundle(bundle, trusted_sha256=trusted_sha256)
+    except (ValueError, TypeError, OSError) as exc:
+        raise click.ClickException(str(exc)) from exc
+    click.echo(json.dumps(result, ensure_ascii=False, allow_nan=False))
+
+
+@main.command("workflow-bundle-import")
+@click.option("--bundle", required=True, type=click.Path(dir_okay=False, path_type=Path))
+@click.option("--trusted-sha256", required=True)
+@click.option("--workspace-parent", required=True, type=click.Path(file_okay=False, path_type=Path))
+@click.option("--output-name", default="continued.csv", show_default=True)
+def workflow_bundle_import(
+    bundle: Path,
+    trusted_sha256: str,
+    workspace_parent: Path,
+    output_name: str,
+) -> None:
+    """Prepare private evidence and a new unapproved request for a fresh Host."""
+    from src.workflow.portable_handoff import import_rpe_handoff_bundle
+
+    try:
+        result = import_rpe_handoff_bundle(
+            bundle,
+            trusted_sha256=trusted_sha256,
+            workspace_parent=workspace_parent,
+            output_name=output_name,
+        )
+    except (ValueError, TypeError, OSError) as exc:
+        raise click.ClickException(str(exc)) from exc
+    click.echo(json.dumps(result, ensure_ascii=False, allow_nan=False))
+
+
+def _batch_command(function, *args, **kwargs):
+    """Keep structural/filesystem failures as normal JSON CLI errors."""
+    import sqlite3
+
+    try:
+        return function(*args, **kwargs)
+    except (ValueError, TypeError, OSError, sqlite3.Error) as exc:
+        raise click.ClickException(str(exc)) from exc
+
+
+@main.command("workflow-batch-create")
+@click.option("--batch", required=True, type=click.Path(file_okay=False, path_type=Path))
+@click.option("--entries", required=True, type=click.Path(dir_okay=False, path_type=Path))
+def workflow_batch_create(batch: Path, entries: Path) -> None:
+    """Register a bounded JSON array of independent, caller-pinned bundles."""
+    from src.workflow.handoff_batch import create_rpe_handoff_batch
+    from src.workflow.portable_handoff import MAX_JSON_BYTES, _read
+
+    def load():
+        def unique(pairs):
+            result = dict(pairs)
+            if len(result) != len(pairs):
+                raise ValueError("duplicate entry JSON field")
+            return result
+
+        try:
+            values = json.loads(
+                _read(entries, MAX_JSON_BYTES).decode("utf-8"), object_pairs_hook=unique
+            )
+        except RecursionError as exc:
+            raise ValueError("entry JSON nesting exceeds the supported depth") from exc
+        if type(values) is not list:
+            raise ValueError("entries must be a JSON array")
+        for entry in values:
+            if type(entry) is not dict or type(entry.get("bundle")) is not str:
+                raise ValueError("each entry must have an explicit bundle path string")
+            entry["bundle"] = Path(entry["bundle"])
+        return create_rpe_handoff_batch(batch, values)
+
+    result = _batch_command(load)
+    click.echo(json.dumps(result, ensure_ascii=False, allow_nan=False))
+
+
+@main.command("workflow-batch-status")
+@click.option("--batch", required=True, type=click.Path(file_okay=False, path_type=Path))
+def workflow_batch_status(batch: Path) -> None:
+    """Recheck persistent progress without approving or executing any item."""
+    from src.workflow.handoff_batch import inspect_rpe_handoff_batch
+
+    result = _batch_command(inspect_rpe_handoff_batch, batch)
+    click.echo(json.dumps(result, ensure_ascii=False, allow_nan=False))
+
+
+@main.command("workflow-batch-prepare")
+@click.option("--batch", required=True, type=click.Path(file_okay=False, path_type=Path))
+@click.option(
+    "--item-id",
+    "item_ids",
+    multiple=True,
+    help="Select items; default is every registered item in registration order.",
+)
+def workflow_batch_prepare(batch: Path, item_ids: tuple[str, ...]) -> None:
+    """Prepare/recover independent items, preserving blocked or uncertain outcomes."""
+    from src.workflow.handoff_batch import (
+        inspect_rpe_handoff_batch,
+        prepare_rpe_handoff_batch_item,
+    )
+
+    def prepare():
+        initial = inspect_rpe_handoff_batch(batch)
+        known = {item["item_id"] for item in initial["items"]}
+        if len(set(item_ids)) != len(item_ids) or set(item_ids) - known:
+            raise ValueError("item selection contains duplicate or unknown item IDs")
+        selected = set(item_ids) if item_ids else known
+        results = [
+            prepare_rpe_handoff_batch_item(batch, item["item_id"])
+            for item in initial["items"]
+            if item["item_id"] in selected
+        ]
+        return {**inspect_rpe_handoff_batch(batch), "prepared_items": results}
+
+    result = _batch_command(prepare)
+    click.echo(json.dumps(result, ensure_ascii=False, allow_nan=False))
+
+
+@main.command("workflow-batch-complete")
+@click.option("--batch", required=True, type=click.Path(file_okay=False, path_type=Path))
+@click.option("--item-id", required=True)
+@click.option("--receipt", required=True, type=click.Path(dir_okay=False, path_type=Path))
+def workflow_batch_complete(batch: Path, item_id: str, receipt: Path) -> None:
+    """Record a trusted successful Host receipt; never run the item again."""
+    from src.workflow.handoff_batch import complete_rpe_handoff_batch_item
+
+    result = _batch_command(complete_rpe_handoff_batch_item, batch, item_id, receipt=receipt)
+    click.echo(json.dumps(result, ensure_ascii=False, allow_nan=False))
+
+
+@main.group("release-inventory")
+def release_inventory() -> None:
+    """Prepare repeatable inventories and verify an explicitly completed Host batch."""
+
+
+@release_inventory.command("prepare")
+@click.option("--config", required=True, type=click.Path(dir_okay=False, path_type=Path))
+@click.option("--destination", required=True, type=click.Path(file_okay=False, path_type=Path))
+def release_inventory_prepare(config: Path, destination: Path) -> None:
+    """Freeze current sources and write unapproved task requests in a new directory."""
+    from src.workflow.release_inventory import prepare_release_inventory
+
+    result = _batch_command(prepare_release_inventory, config, destination)
+    click.echo(json.dumps(result, ensure_ascii=False, allow_nan=False))
+
+
+@release_inventory.command("verify")
+@click.option("--prepared", required=True, type=click.Path(file_okay=False, path_type=Path))
+@click.option("--batch", required=True, type=click.Path(file_okay=False, path_type=Path))
+@click.option("--destination", required=True, type=click.Path(file_okay=False, path_type=Path))
+@click.option("--trusted-manifest-sha256", required=True)
+def release_inventory_verify(
+    prepared: Path,
+    batch: Path,
+    destination: Path,
+    trusted_manifest_sha256: str,
+) -> None:
+    """Check both execution steps against pinned sources, then publish inventories."""
+    from src.workflow.release_inventory import verify_release_inventory
+
+    result = _batch_command(
+        verify_release_inventory,
+        prepared,
+        batch=batch,
+        destination=destination,
+        trusted_manifest_sha256=trusted_manifest_sha256,
+    )
+    click.echo(json.dumps(result, ensure_ascii=False, allow_nan=False))
+
+
+@release_inventory.command("resume")
+@click.option("--receipt", required=True, type=click.Path(dir_okay=False, path_type=Path))
+@click.option(
+    "--rpe-script",
+    required=True,
+    type=click.Path(dir_okay=False, path_type=Path),
+    help="Path to RPE's inventory_rehearsal.py coordinator.",
+)
+@click.option(
+    "--max-attempts",
+    default=8,
+    type=click.IntRange(1, 32),
+    show_default=True,
+    help="Maximum attempts including the initial RPE invocation.",
+)
+@click.option(
+    "--retry-delay-seconds",
+    default=0.5,
+    type=click.FloatRange(0, 4),
+    show_default=True,
+    help="Initial lock retry delay, doubled up to four seconds.",
+)
+def release_inventory_resume(
+    receipt: Path,
+    rpe_script: Path,
+    max_attempts: int,
+    retry_delay_seconds: float,
+) -> None:
+    """Resume the original RPE receipt, waiting only for explicit lock contention."""
+    from src.workflow.inventory_resume import resume_release_inventory
+
+    result = _batch_command(
+        resume_release_inventory,
+        receipt,
+        rpe_script,
+        max_attempts=max_attempts,
+        retry_delay_seconds=retry_delay_seconds,
+    )
+    click.echo(json.dumps(result, ensure_ascii=False, allow_nan=False))
+    if result["status"] == "busy_exhausted":
+        raise click.exceptions.Exit(75)
+    if result["status"] == "error":
+        raise click.exceptions.Exit(1)
+
+
+@main.command("sqlite-backup")
+@click.option("--source", required=True, type=click.Path(dir_okay=False, path_type=Path))
+@click.option("--destination", required=True, type=click.Path(dir_okay=False, path_type=Path))
+@click.option("--timeout-seconds", default=60.0, type=float, show_default=True)
+def sqlite_backup(source: Path, destination: Path, timeout_seconds: float) -> None:
+    """Publish an exclusive standalone backup, including committed SQLite WAL."""
+    import sqlite3
+
+    from src.workflow.sqlite_archive import archive_sqlite
+
+    try:
+        result = archive_sqlite(source, destination, timeout_seconds=timeout_seconds)
+    except (ValueError, OSError, sqlite3.Error) as exc:
+        raise click.ClickException(str(exc)) from exc
+    click.echo(json.dumps(result, ensure_ascii=False, allow_nan=False))
+
+
+@main.command("sqlite-verify")
+@click.option("--manifest", required=True, type=click.Path(dir_okay=False, path_type=Path))
+@click.option("--snapshot", default=None, type=click.Path(dir_okay=False, path_type=Path))
+def sqlite_verify(manifest: Path, snapshot: Path | None) -> None:
+    """Verify a cold backup against its trusted publisher's manifest."""
+    import sqlite3
+
+    from src.workflow.sqlite_archive import verify_sqlite_archive
+
+    try:
+        result = verify_sqlite_archive(manifest, snapshot=snapshot)
+    except (ValueError, OSError, sqlite3.Error) as exc:
+        raise click.ClickException(str(exc)) from exc
+    click.echo(json.dumps(result, ensure_ascii=False, allow_nan=False))
+
+
+@main.command("workflow-render-csv")
+@click.option("--template", required=True, type=click.Path(dir_okay=False, path_type=Path))
+@click.option("--parameters", required=True, type=click.Path(dir_okay=False, path_type=Path))
+@click.option("--columns", required=True, type=click.Path(dir_okay=False, path_type=Path))
+def workflow_render_csv(template: Path, parameters: Path, columns: Path) -> None:
+    """Bind a bounded CSV template to explicit parameters and column names."""
+    from src.workflow.csv_template import load_csv_template_metadata, render_csv_template
+
+    try:
+        result = render_csv_template(
+            load_csv_template_metadata(template),
+            load_csv_template_metadata(parameters),
+            load_csv_template_metadata(columns),
+        )
+    except (ValueError, OSError) as exc:
+        raise click.ClickException(str(exc)) from exc
+    click.echo(json.dumps(result, ensure_ascii=False, allow_nan=False))
+
+
+def _csv_intent_metadata(path: Path):
+    from src.workflow.csv_intent import load_csv_intent_text
+
+    def unique_fields(pairs):
+        value = dict(pairs)
+        if len(value) != len(pairs):
+            raise ValueError("duplicate CSV intent metadata field")
+        return value
+
+    return json.loads(load_csv_intent_text(path), object_pairs_hook=unique_fields)
+
+
+@main.command("workflow-csv-intent-request")
+@click.option("--goal", required=True)
+@click.option("--columns", required=True, type=click.Path(dir_okay=False, path_type=Path))
+@click.option("--profile", type=click.Choice(["full"]), default="full")
+def workflow_csv_intent_request(goal: str, columns: Path, profile: str) -> None:
+    """Build a bounded model request for the existing two-step CSV template."""
+    from src.workflow.csv_intent import build_csv_intent_request
+
+    try:
+        result = build_csv_intent_request(goal, _csv_intent_metadata(columns), profile=profile)
+    except (ValueError, OSError, RecursionError) as exc:
+        raise click.ClickException(str(exc)) from exc
+    click.echo(json.dumps(result, ensure_ascii=False, allow_nan=False))
+
+
+@main.command("workflow-prepare-csv-intent")
+@click.option("--goal", required=True)
+@click.option("--columns", required=True, type=click.Path(dir_okay=False, path_type=Path))
+@click.option("--source", required=True, type=click.Path(dir_okay=False, path_type=Path))
+@click.option("--model-key", required=True, type=click.Path(dir_okay=False, path_type=Path))
+@click.option("--cache-dir", required=True, type=click.Path(file_okay=False, path_type=Path))
+def workflow_prepare_csv_intent(
+    goal: str,
+    columns: Path,
+    source: Path,
+    model_key: Path,
+    cache_dir: Path,
+) -> None:
+    """Return a checked reusable binding or an explicit caller-owned planning request."""
+    from src.workflow.csv_intent_flow import prepare_csv_intent
+
+    try:
+        result = prepare_csv_intent(
+            goal,
+            _csv_intent_metadata(columns),
+            model_key=_csv_intent_metadata(model_key),
+            source=source,
+            cache_dir=cache_dir,
+        )
+    except (ValueError, OSError, RecursionError) as exc:
+        raise click.ClickException(str(exc)) from exc
+    click.echo(json.dumps(result, ensure_ascii=False, allow_nan=False))
+    if result["status"] == "rejected":
+        raise click.exceptions.Exit(1)
+
+
+@main.command("workflow-complete-csv-intent")
+@click.option("--prepared", required=True, type=click.Path(dir_okay=False, path_type=Path))
+@click.option("--response", required=True, type=click.Path(dir_okay=False, path_type=Path))
+@click.option("--model-key", required=True, type=click.Path(dir_okay=False, path_type=Path))
+@click.option(
+    "--request-sha256",
+    required=True,
+    help="Original request digest associated with the caller's actual model reply.",
+)
+def workflow_complete_csv_intent(
+    prepared: Path,
+    response: Path,
+    model_key: Path,
+    request_sha256: str,
+) -> None:
+    """Bind an external reply and recheck prepared source; never synthesize its receipt."""
+    from src.workflow.csv_intent import load_csv_intent_text
+    from src.workflow.csv_intent_flow import complete_csv_intent
+
+    try:
+        result = complete_csv_intent(
+            _csv_intent_metadata(prepared),
+            load_csv_intent_text(response),
+            model_key=_csv_intent_metadata(model_key),
+            request_sha256=request_sha256,
+        )
+    except (ValueError, OSError, RecursionError) as exc:
+        raise click.ClickException(str(exc)) from exc
+    click.echo(json.dumps(result, ensure_ascii=False, allow_nan=False))
+    if result["status"] == "rejected":
+        raise click.exceptions.Exit(1)
+
+
+@main.command("workflow-bind-csv-intent")
+@click.option(
+    "--request", "request_path", required=True, type=click.Path(dir_okay=False, path_type=Path)
+)
+@click.option("--response", required=True, type=click.Path(dir_okay=False, path_type=Path))
+@click.option("--columns", required=True, type=click.Path(dir_okay=False, path_type=Path))
+def workflow_bind_csv_intent(request_path: Path, response: Path, columns: Path) -> None:
+    """Bind a draft to its original column order; do not confirm or execute it."""
+    from src.workflow.csv_intent import bind_csv_intent_reply, load_csv_intent_text
+
+    try:
+        original = _csv_intent_metadata(request_path)
+        if type(original) is not dict:
+            raise ValueError("original CSV intent request must be an object")
+        profile = original.get("profile")
+        if not isinstance(profile, str):
+            raise ValueError("CSV intent profile must be full")
+        result = bind_csv_intent_reply(
+            load_csv_intent_text(response),
+            _csv_intent_metadata(columns),
+            profile=profile,
+            request=original,
+        )
+    except (ValueError, OSError, RecursionError) as exc:
+        raise click.ClickException(str(exc)) from exc
+    click.echo(json.dumps(result, ensure_ascii=False, allow_nan=False))
+
+
+@main.command("workflow-handoff")
+@click.option("--receipt", required=True, type=click.Path(dir_okay=False, path_type=Path))
+@click.option("--source", required=True, type=click.Path(dir_okay=False, path_type=Path))
+@click.option("--artifact", required=True, type=click.Path(dir_okay=False, path_type=Path))
+@click.option("--remaining", required=True, help="Remaining goal for the next planning session.")
+@click.option(
+    "--remaining-after-next",
+    default=None,
+    help='Caller-declared goal after the next step; pass "" for terminal completion.',
+)
+@click.option(
+    "--constraint", "constraints", multiple=True, help="Retained user constraint; repeat as needed."
+)
+def workflow_handoff(
+    receipt: Path,
+    source: Path,
+    artifact: Path,
+    remaining: str,
+    constraints: tuple[str, ...],
+    remaining_after_next: str | None,
+) -> None:
+    """Emit a fresh-session planning packet from a verified RPE CSV or JSON step."""
+    from src.workflow import create_rpe_handoff
+
+    try:
+        packet = create_rpe_handoff(
+            receipt,
+            source=source,
+            artifact=artifact,
+            remaining=remaining,
+            constraints=constraints,
+            remaining_after_next=remaining_after_next,
+        )
+    except ValueError as exc:
+        raise click.ClickException(str(exc)) from exc
+    click.echo(json.dumps(packet, ensure_ascii=False, allow_nan=False))
+
+
+@main.command("workflow-preflight-csv-binding")
+@click.option(
+    "--request", "request_path", required=True, type=click.Path(dir_okay=False, path_type=Path)
+)
+@click.option("--binding", required=True, type=click.Path(dir_okay=False, path_type=Path))
+@click.option("--columns", required=True, type=click.Path(dir_okay=False, path_type=Path))
+@click.option("--source", required=True, type=click.Path(dir_okay=False, path_type=Path))
+def workflow_preflight_csv_binding(
+    request_path: Path,
+    binding: Path,
+    columns: Path,
+    source: Path,
+) -> None:
+    """Check current CSV data before asking the Host to confirm its plan."""
+    from src.workflow.csv_binding_cache import preflight_csv_intent_binding
+
+    try:
+        result = preflight_csv_intent_binding(
+            _csv_intent_metadata(binding),
+            _csv_intent_metadata(request_path),
+            _csv_intent_metadata(columns),
+            source,
+        )
+        result["status"] = "ready"
+    except (ValueError, OSError, RecursionError) as exc:
+        raise click.ClickException(str(exc)) from exc
+    click.echo(json.dumps(result, ensure_ascii=False, allow_nan=False))
+
+
+@main.command("workflow-store-csv-binding")
+@click.option(
+    "--request", "request_path", required=True, type=click.Path(dir_okay=False, path_type=Path)
+)
+@click.option("--binding", required=True, type=click.Path(dir_okay=False, path_type=Path))
+@click.option("--columns", required=True, type=click.Path(dir_okay=False, path_type=Path))
+@click.option("--source", required=True, type=click.Path(dir_okay=False, path_type=Path))
+@click.option("--model-key", required=True, type=click.Path(dir_okay=False, path_type=Path))
+@click.option("--cache-dir", required=True, type=click.Path(file_okay=False, path_type=Path))
+def workflow_store_csv_binding(
+    request_path: Path,
+    binding: Path,
+    columns: Path,
+    source: Path,
+    model_key: Path,
+    cache_dir: Path,
+) -> None:
+    """Retain named parameters after schema and current data checks; never approve."""
+    from src.workflow.csv_binding_cache import store_csv_binding
+
+    try:
+        result = store_csv_binding(
+            cache_dir,
+            _csv_intent_metadata(binding),
+            request=_csv_intent_metadata(request_path),
+            columns=_csv_intent_metadata(columns),
+            model_key=_csv_intent_metadata(model_key),
+            source=source,
+        )
+    except (ValueError, OSError, RecursionError) as exc:
+        raise click.ClickException(str(exc)) from exc
+    click.echo(json.dumps(result, ensure_ascii=False, allow_nan=False))
+
+
+@main.command("workflow-lookup-csv-binding")
+@click.option(
+    "--request", "request_path", required=True, type=click.Path(dir_okay=False, path_type=Path)
+)
+@click.option("--columns", required=True, type=click.Path(dir_okay=False, path_type=Path))
+@click.option("--source", required=True, type=click.Path(dir_okay=False, path_type=Path))
+@click.option("--model-key", required=True, type=click.Path(dir_okay=False, path_type=Path))
+@click.option("--cache-dir", required=True, type=click.Path(file_okay=False, path_type=Path))
+def workflow_lookup_csv_binding(
+    request_path: Path,
+    columns: Path,
+    source: Path,
+    model_key: Path,
+    cache_dir: Path,
+) -> None:
+    """Reuse named parameters only after checking this source; never invoke a model."""
+    from src.workflow.csv_binding_cache import lookup_csv_binding
+
+    try:
+        result = lookup_csv_binding(
+            cache_dir,
+            request=_csv_intent_metadata(request_path),
+            columns=_csv_intent_metadata(columns),
+            model_key=_csv_intent_metadata(model_key),
+            source=source,
+        )
+    except (ValueError, OSError, RecursionError) as exc:
+        raise click.ClickException(str(exc)) from exc
+    result["planner_usage"] = {
+        "host": "csv-binding-cache",
+        "status": "not_invoked",
+        "usage": None,
+        "session_id": None,
+    }
+    click.echo(json.dumps(result, ensure_ascii=False, allow_nan=False))
+    if result["status"] == "rejected":
+        raise click.exceptions.Exit(1)
+
+
 @main.group(invoke_without_command=True)
 @click.option("--skills-dir", type=click.Path(exists=True), default="skills", help="技能目录")
 @click.pass_context
