@@ -74,6 +74,10 @@ authorized, isolated target; inspect any fixture or helper before using it.
 | Changed file during verification | The check detects or explicitly leaves unknown a changed identity/metadata window; byte equality alone does not pass the stability criterion |
 | Visual behavior behind a structural proxy | Record which layer was checked. Geometry, DOM, compilation, or image-file validity alone does not establish final pixels. Include a known failing case and verify the relevant compositing, depth, ordering, animation, and interaction behavior on the intended renderer and target. |
 | User state changes while an operation is pending | Capture the relevant state immediately before the mutation and compare it with readback afterward. Preserve earlier snapshots with their timestamps; do not restore or evaluate against a stale snapshot when the user changed state in the meantime. Visible state and application identity establish only the fields observed, not a complete private-data backup. |
+| Target name reused after handoff | Resolve both stable target IDs after the rename and immediately before any cleanup. A successful lookup by name alone leaves the identity unknown. |
+| Published artifact | Use a fresh unauthenticated client to retrieve each expected file. Compare the bytes to an independently recorded digest and open the packaged artifact in an isolated profile. |
+| Delayed confirmation | In an isolated fixture, replace the staged file after download. Confirm that the host rechecks it before use, rejects the change and leaves the current application running. |
+| Restart after an update | Check that postponing or quitting normally does not install. After explicit confirmation, observe a new process, its running version and retained user data. A successful launch request alone proves only dispatch. |
 
 ## Report historical and current results separately
 
