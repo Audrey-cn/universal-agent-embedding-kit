@@ -104,7 +104,7 @@ uaek capability matrix
 
 跨宿主执行命令时，参见[宿主命令证据指南](docs/guides/host-command-evidence.md)，区分回执、实际结果、身份、重试与历史证据边界。
 
-## 🗺️ 路线图
+## 🗺 路线图
 
 往证据阶梯上爬,就是路线图:
 

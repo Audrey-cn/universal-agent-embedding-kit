@@ -110,7 +110,7 @@ See [`docs/methodology.md`](docs/methodology.md), the research framing in [`RESE
 
 For command execution across host boundaries, see [host-command evidence](docs/guides/host-command-evidence.md) for receipt, outcome, identity, retry, and historical-evidence limits.
 
-## 🗺️ Roadmap
+## 🗺 Roadmap
 
 Climbing the evidence ladder is the roadmap:
 
