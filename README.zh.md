@@ -4,7 +4,7 @@
 
 <br/>
 
-**模型无关、可嵌入的 Agent 增强套件 —— 为任意 Agent 平台补上更强的验证、上下文管理、Effort 调度、记忆与工作流;配套一套基准,只守一条规矩:报告扛得住攻击的数字,而不是好看的数字。**
+**用可运行的测试评估 Agent 的输出，把通过的任务、失败原因和评测范围放在一起。支持 CLI、HTTP API 和 MCP。**
 
 <br/>
 
@@ -22,17 +22,11 @@
 
 ---
 
-## 🎯 UAEK 适合什么场景？能给你带来什么好处？
+## 为什么 9/10 只算部分通过？
 
-当你日常使用 **Claude Code、Hermes、Codex 或自研 MCP/API Agent** 时，很快会遇到三个最现实的痛点：**简单任务也在烧高价推理、长对话越聊越降智、以及模型自己给自己打分总说“已完成”。**
+在[这次 Mimo 的原始记录](benchmarks/results/capability-runs/mimo_code-capability-run.json)里，十道编程题有九道通过，`is_palindrome` 等待 120 秒后超时。UAEK 保留九道题的结果，将本次运行标为 `partial`。只有十道题全部通过才计入 `graded_live`。四个平台中有三个达到这个门槛。
 
-**UAEK** 是一个可嵌入*任意*模型与 Agent 宿主的工程增强层（支持 **CLI**、**HTTP API** 与 **MCP Server** 三种接入方式），直接解决这三个高频问题：
-
-- **💰 省预算（Effort 动态路由 + 缓存感知成本模型）**——不再把最贵、最重的推理砸在简单任务上。UAEK 自动评估任务复杂度匹配合适力度（`src/effort`），并用真实 Prompt/KV Cache 账本核算热/冷成本（`src/cost_model.py`，建模降本 −43% / 热缓存实测抽检 −82%，同时诚实提示纯冷启动可能更贵）。
-- **🛡️ 防自评作弊（执行级对抗验证）**——别再问模型“你觉得自己做对了吗？”。UAEK 用独立执行级对抗校验取代模型自评（`src/verify`、`src/adversarial_verification.py`），在基准集上把自评作弊率从 ~60–71% 压到 **0%**。
-- **🧠 抗上下文腐烂 + 跨平台客观对比**——长会话按相关性自动筛选压缩上下文，防止精度衰减（`src/context_management.py`）；配套跨平台能力矩阵（`src/capability_matrix.py`）和**证据强度阶梯（`①`–`⑤`）**，所有指标经过红队攻击并摊开说明适用边界。
-
-> **什么时候该用 UAEK？** 当你想 1 分钟给现有 Agent 挂上验证 / 力度路由 / 记忆 / 工作流 MCP 工具、横向对比不同模型与宿主的真实表现，或算清 Prompt Cache 成本账本时直接接入即可。*（如果你还需要本地确定性文件执行与不可绕过的人工审批内核，推荐搭配姊妹项目 [**RPE-Harness**](https://github.com/Audrey-cn/rpe-harness)。）*
+[在本地查看结果](#-快速开始)只需读取仓库里的记录，无需 API 密钥。想知道哪些结论可以推广到真实会话，请看[评测范围与限制](#-诚实证据)。
 
 <details>
 <summary><strong>项目起源与参考模型背景</strong></summary>
@@ -45,35 +39,22 @@ Claude Fable 5 于 2026-06-09 发布，因美国出口管制于 2026-06-12 暂�
 
 ## 🚀 快速开始
 
-> 需要 **Python 3.11+**。从源码安装(暂未发布到 PyPI)。
-
-**一行搞定(clone + 虚拟环境 + 安装 + 门禁):**
+使用 Python 3.11 或更高版本。下面以 Bash 为例，首次安装需下载核心依赖。
 
 ```bash
 git clone https://github.com/Audrey-cn/universal-agent-embedding-kit.git
 cd universal-agent-embedding-kit
-bash scripts/setup.sh --verify # 创建 .venv、安装依赖、跑 ruff + mypy + 测试
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e .
+uaek capability matrix
 ```
 
-**或手动安装:**
+输出中应有 `mimo_code  partial  9/10`，其余三行为 `graded_live  10/10`。这条命令汇总仓库中已有的记录，不会调用模型或发起新评测。
 
-```bash
-git clone https://github.com/Audrey-cn/universal-agent-embedding-kit.git
-cd universal-agent-embedding-kit
-python3 -m venv .venv && source .venv/bin/activate
-pip install -e '.[dev]'
-```
-
-**试一下:**
-
-```bash
-uaek --help
-uaek benchmark --suite adversarial   # 自评分作弊率证据
-uaek capability matrix               # 跨平台真实任务评分矩阵
-uaek evidence --help                 # 校验/聚合 0.3 证据契约
-uaek audit --output -                # 完整审计报告(JSON 输出到 stdout)
-python -m pytest -q                  # 完整测试套件
-```
+- 开发和测试可运行 `bash scripts/setup.sh --verify`，安装 `dev` 依赖并执行 Ruff、mypy 和 pytest。
+- 需要 sentence-transformers 时，可在项目根目录运行 `uv sync --locked --extra memory`。需要同时保留开发工具时加上 `--extra dev`。矩阵命令无需模型权重或这些可选依赖。
+- [CI 工作流](.github/workflows/ci.yml)分别审计 [uv.lock](uv.lock) 中核心依赖和包含全部可选项的依赖集合。上面的 pip 命令使用 [pyproject.toml](pyproject.toml) 声明的版本范围。
 
 **挂载进你的 Agent:** Claude Code、Hermes、任意 MCP 客户端或裸 JSON-RPC —— 直接复制 [docs/guides/mount-recipes.md](docs/guides/mount-recipes.md) 里的现成配方。要旨:UAEK 是纪律层,大脑仍是宿主模型。
 
@@ -91,7 +72,7 @@ python -m pytest -q                  # 完整测试套件
 | 🔧 工作流 / 记忆 / 技能 / Harness | `src/workflow`, `src/memory`, `src/skills`, `src/harness` | 编排原语 |
 
 三种暴露方式:**CLI**(`uaek`)、**HTTP API**(`api/`)、**MCP 服务器**(`mcp/`)——接入真实宿主的具体配方见 [`docs/guides/mount-recipes.md`](docs/guides/mount-recipes.md)。稳定能力与实验能力的边界见 [`0.3 支持矩阵`](docs/support-matrix.md)。
-向量记忆使用内置 `SimpleBackend`；仅在需要可选的 sentence-transformers 嵌入时安装 `uaek[memory]`。
+向量记忆默认使用内置的 `SimpleBackend`。
 
 ## 🔬 诚实证据
 

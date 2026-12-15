@@ -4,7 +4,7 @@
 
 <br/>
 
-**A model-agnostic, embeddable kit that gives any agent platform stronger verification, context management, effort routing, memory, and workflow — with a benchmark suite built on one rule: report numbers that survive an attack, not numbers that look good.**
+**Evaluate agent outputs with executable tests. See which tasks passed, what failed and which results are comparable. Use UAEK from the CLI, an HTTP API or MCP.**
 
 <br/>
 
@@ -22,17 +22,11 @@
 
 ---
 
-## 🎯 What UAEK Does for Your Agents (When & Why to Use It)
+## Why does 9/10 count as a partial result?
 
-When you run AI coding agents in daily work—whether **Claude Code, Hermes, Codex, or your own MCP/API agent**—three practical problems show up fast: **costs spike on easy tasks, long chats rot in quality, and agents happily grade their own broken work as "passed."**
+In [this recorded Mimo run](benchmarks/results/capability-runs/mimo_code-capability-run.json), nine coding tasks passed and `is_palindrome` timed out after 120 seconds. UAEK keeps the nine passes and marks the run `partial`. A provider needs all ten tasks to count as `graded_live`. Three of the four providers met that threshold.
 
-**UAEK** plugs into *any* model or agent runtime (via **CLI**, **HTTP API**, or **MCP server**) to fix those three everyday pain points with measurable, red-teamed engineering:
-
-- **💰 Cut Token & Cache Waste (Effort Routing + Cache-Aware Cost Model)** — Stop throwing maximum reasoning at trivial tasks. UAEK classifies task complexity to right-size effort (`src/effort`) and models real prompt/KV-cache economics (`src/cost_model.py`, −43% modeled / warm live spot-check −82%, while honestly warning when cold sessions cost more).
-- **🛡️ Stop Agents from Cheating Their Own Grading (Adversarial Verification)** — Instead of asking an LLM "did you do this right?", UAEK runs execution-grounded adversarial checks (`src/verify`, `src/adversarial_verification.py`), cutting self-grading cheating rates from ~60–71% down to **0%** on the benchmark corpus.
-- **🧠 Prevent Long-Session Context Rot & Compare Platforms Honestly** — Adaptive context filtering keeps accuracy high under heavy context load (`src/context_management.py`), while the cross-platform capability matrix (`src/capability_matrix.py`) objectively grades different models and agent hosts on an **evidence-strength ladder (`①`–`⑤`)** with caveats stated openly.
-
-> **When to use UAEK:** Plug it in when you want to benchmark or govern an AI agent, add MCP tools for verification/effort/memory/workflow in 60 seconds, or measure real token & cache economics across models. *(Looking for a local deterministic execution & human-approval kernel? Pair UAEK with [**RPE-Harness**](https://github.com/Audrey-cn/rpe-harness).)*
+[Inspect the results locally](#-quickstart) without an API key. The [evidence table](#-honest-evidence) separates observed results from estimates.
 
 <details>
 <summary><strong>Origin &amp; Reference Model Background</strong></summary>
@@ -45,35 +39,22 @@ Claude Fable 5 was released on 2026-06-09, temporarily paused for U.S. export-co
 
 ## 🚀 Quickstart
 
-> Requires **Python 3.11+**. Install from source (not yet on PyPI).
-
-**One-liner (clone + venv + install + gates):**
+Use Python 3.11 or later. The Bash commands below install the core dependencies from source.
 
 ```bash
 git clone https://github.com/Audrey-cn/universal-agent-embedding-kit.git
 cd universal-agent-embedding-kit
-bash scripts/setup.sh --verify # creates .venv, installs, runs ruff + mypy + tests
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e .
+uaek capability matrix
 ```
 
-**Or manually:**
+Look for `mimo_code  partial  9/10` and three `graded_live  10/10` rows. The command reads the bundled results locally. It makes no model calls and runs no new evaluations.
 
-```bash
-git clone https://github.com/Audrey-cn/universal-agent-embedding-kit.git
-cd universal-agent-embedding-kit
-python3 -m venv .venv && source .venv/bin/activate
-pip install -e '.[dev]'
-```
-
-**Try it:**
-
-```bash
-uaek --help
-uaek benchmark --suite adversarial   # self-grading cheating-rate evidence
-uaek capability matrix               # cross-platform graded task matrix
-uaek evidence --help                 # validate/aggregate 0.3 evidence contracts
-uaek audit --output -                # full audit report as JSON on stdout
-python -m pytest -q                  # full test suite
-```
+- For development, run `bash scripts/setup.sh --verify` to install the `dev` extra and run Ruff, mypy and pytest.
+- For sentence-transformers, run `uv sync --locked --extra memory` at the repository root. Add `--extra dev` to keep development tools installed. Reading the matrix requires neither extra nor model weights.
+- [CI](.github/workflows/ci.yml) audits the core and all-extras exports of [uv.lock](uv.lock) separately. The pip command above resolves the ranges in [pyproject.toml](pyproject.toml).
 
 **Mount it into your agent:** Claude Code, Hermes, any MCP client, or raw
 JSON-RPC — copy a recipe from [docs/guides/mount-recipes.md](docs/guides/mount-recipes.md).
@@ -94,8 +75,7 @@ JSON-RPC — copy a recipe from [docs/guides/mount-recipes.md](docs/guides/mount
 Exposed three ways: **CLI** (`uaek`), **HTTP API** (`api/`), and **MCP server** (`mcp/`) — mount
 recipes for real hosts are in [`docs/guides/mount-recipes.md`](docs/guides/mount-recipes.md). See the
 [`0.3 support matrix`](docs/support-matrix.md) for supported versus experimental capabilities.
-Vector memory uses the built-in `SimpleBackend`; install `uaek[memory]` only to enable optional
-sentence-transformers embeddings.
+Vector memory uses the built-in `SimpleBackend` by default.
 
 For local deterministic execution, digest-bound human approval, and atomic cancel-vs-publish enforcement, pair UAEK with its companion execution kernel [**RPE-Harness**](https://github.com/Audrey-cn/rpe-harness).
 
