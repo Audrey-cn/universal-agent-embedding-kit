@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 from collections import Counter, defaultdict
 from fractions import Fraction
-from typing import Any, TypeGuard
+from typing import Any, TypedDict, TypeGuard
 
 from src.evidence.common import JsonObjectSource, contains_secret_material, load_json_object
 
@@ -22,6 +22,13 @@ _TOKENS = (
 _COUNTS = (*_TOKENS, "model_calls", "elapsed_ns")
 _METRICS = (*_COUNTS, "human_seconds", "measured_cost")
 _MAX_OBSERVATION = 2**63 - 1
+
+
+class _MetricSummary(TypedDict):
+    observed: int | float
+    total: int | float | None
+    unknown_observations: int
+    per_accepted_task: float | None
 
 
 def _text(value: object) -> TypeGuard[str]:
@@ -232,7 +239,7 @@ def aggregate_task_cost(source: JsonObjectSource) -> dict[str, Any]:
         attempts = [r for r in rows.values() if (r["cohort"], r["arm"]) == (cohort, arm)]
         charged = [r for r in attempts if r["attempt_id"] not in covered]
         accepted = sum(t["outcome"] == "accepted" for t in tasks)
-        metrics = {}
+        metrics: dict[str, _MetricSummary] = {}
         for field in _METRICS:
             values = [
                 (r.get("usage") or {}).get(field) if field in _TOKENS else r.get(field)
