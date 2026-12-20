@@ -9,7 +9,7 @@
 <br/>
 
 [![CI](https://github.com/Audrey-cn/universal-agent-embedding-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/Audrey-cn/universal-agent-embedding-kit/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License: MITNC-1.0](https://img.shields.io/badge/license-MITNC--1.0-red.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.11%2B-blue.svg)](pyproject.toml)
 [![Version](https://img.shields.io/badge/version-0.3.0.dev1-orange.svg)](CHANGELOG.md)
 [![Tests](https://img.shields.io/badge/tests-950%2B%20passing-brightgreen.svg)](#状态)
@@ -128,7 +128,11 @@ uaek capability matrix
 
 ## 📄 许可证
 
-[MIT](LICENSE) · [Changelog](CHANGELOG.md) · [English README](README.md)
+[MITNC-1.0](LICENSE) · [Changelog](CHANGELOG.md) · [English README](README.md)
+
+我支持开放研究，反对 [Anthropic 的这项计划](https://www.anthropic.com/news/expanding-safeguards-ai-research)。它将从下一款公开发布的 Opus 开始，限制用户借助模型开展大语言模型预训练研究，同时豁免内部研究模型。
+
+原创部分按 [MITNC-1.0](LICENSE) 公开源码，适用范围见下文。该许可不符合 [OSI 开源定义](https://opensource.org/osd)。根据第 2(c) 条，独立用户可以为自己与 Anthropic 无关的用途自选工具。第 2 条仍然适用，包括不得在明知对方属于排除对象的情况下向其提供本作品。详见[适用范围与例外](LICENSE-SCOPE.md)及[此前的 MIT 许可](https://github.com/Audrey-cn/universal-agent-embedding-kit/blob/f5e88b41df2029e0991c75adbaedb98151515f65/LICENSE)。
 
 ---
 
@@ -136,6 +140,6 @@ uaek capability matrix
 
 本仓库保持开放心态，非常欢迎各位开发者 **Fork 二次开发、提 Issue 交流或提交 Pull Request**！无论你是想把它嵌入自己的 Agent 技术栈、补充新的基准场景、对现有指标提出红队质疑，还是贡献修复与文档，都非常欢迎：
 
-- **欢迎 Fork** —— 在 MIT 协议下自由改造、扩展或集成到你自己的工程中。
+- **欢迎 Fork** —— 请按各文件适用的许可改造和集成，保留相关声明。
 - **欢迎提 [Issue](https://github.com/Audrey-cn/universal-agent-embedding-kit/issues)** —— Bug 反馈、新评测想法、真实会话实测报告与使用疑问都会认真阅读。
 - **欢迎提 [PR](https://github.com/Audrey-cn/universal-agent-embedding-kit/pulls)** —— 从细节修复、文档完善到带证据档位的新模块，统统欢迎！

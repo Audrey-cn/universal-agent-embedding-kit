@@ -9,7 +9,7 @@
 <br/>
 
 [![CI](https://github.com/Audrey-cn/universal-agent-embedding-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/Audrey-cn/universal-agent-embedding-kit/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License: MITNC-1.0](https://img.shields.io/badge/license-MITNC--1.0-red.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.11%2B-blue.svg)](pyproject.toml)
 [![Version](https://img.shields.io/badge/version-0.3.0.dev1-orange.svg)](CHANGELOG.md)
 [![Tests](https://img.shields.io/badge/tests-950%2B%20passing-brightgreen.svg)](#status)
@@ -134,7 +134,11 @@ PRs and issues are welcome — see [`CONTRIBUTING.md`](CONTRIBUTING.md). The one
 
 ## 📄 License
 
-[MIT](LICENSE) · [Changelog](CHANGELOG.md) · [中文版](README.zh.md)
+[MITNC-1.0](LICENSE) · [Changelog](CHANGELOG.md) · [中文版](README.zh.md)
+
+I support open research. I oppose [Anthropic’s plan](https://www.anthropic.com/news/expanding-safeguards-ai-research) to block LLM pretraining research on its next public Opus model while exempting its internal research models.
+
+Original work covered by [MITNC-1.0](LICENSE) is source-available. It does not meet the [Open Source Definition](https://opensource.org/osd). Under Section 2(c), independent users may choose their tools for their own non-Anthropic purposes. Section 2 still applies, including its ban on knowingly providing the work to excluded parties. See [scope and exceptions](LICENSE-SCOPE.md) and the [previous MIT license](https://github.com/Audrey-cn/universal-agent-embedding-kit/blob/f5e88b41df2029e0991c75adbaedb98151515f65/LICENSE).
 
 ---
 
@@ -142,6 +146,6 @@ PRs and issues are welcome — see [`CONTRIBUTING.md`](CONTRIBUTING.md). The one
 
 This repository is openly developed and actively encourages **Forks, Issues, and Pull Requests**! Whether you want to adapt the kit to your own agent stack, add a new benchmark scenario, challenge a metric with red-team feedback, or submit a fix, jump right in:
 
-- **Fork & build on it** — remix, embed, and extend freely under the MIT License.
+- **Fork & build on it** — follow the terms for each file and preserve its notices.
 - **Open an [Issue](https://github.com/Audrey-cn/universal-agent-embedding-kit/issues)** — bug reports, new benchmark ideas, real-world session findings, and questions are all welcome.
 - **Submit a [Pull Request](https://github.com/Audrey-cn/universal-agent-embedding-kit/pulls)** — small fixes, docs improvements, and new evidence-backed modules are all appreciated.

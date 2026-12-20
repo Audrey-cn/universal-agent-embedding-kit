@@ -59,7 +59,10 @@ def test_packaging_uses_non_deprecated_license_metadata():
     """Build metadata should avoid setuptools license deprecation warnings."""
     data = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))
 
-    assert data["project"]["license"] == "MIT"
+    assert data["project"]["license"] == "LicenseRef-MITNC-1.0"
+    assert set(data["project"]["license-files"]) == {"LICENSE", "LICENSE-SCOPE.md"}
+    for name in data["project"]["license-files"]:
+        assert Path(name).is_file()
     assert not any(
         classifier.startswith("License ::") for classifier in data["project"].get("classifiers", [])
     )

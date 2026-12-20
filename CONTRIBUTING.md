@@ -55,5 +55,6 @@ instead of filing a public issue.
 
 ## License
 
-By contributing you agree your contributions are licensed under the
-[MIT License](LICENSE).
+By contributing new original work covered by the [license scope](LICENSE-SCOPE.md),
+you agree to license it under [MITNC-1.0](LICENSE). Identify any third-party
+material in your PR and keep its original terms and attribution.
