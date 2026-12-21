@@ -57,6 +57,26 @@ def test_failed_attempt_and_recovery_cost_are_both_charged_to_one_delivery():
     assert result["metrics"]["measured_cost"]["total"] is None
 
 
+@pytest.mark.parametrize(
+    ("recovery_seconds", "observed", "total", "unknown_observations", "per_accepted_task"),
+    [(None, 4, None, 1, None), (0, 4, 4, 0, 4), (3, 7, 7, 0, 7)],
+)
+def test_recovery_human_time_distinguishes_unknown_from_zero(
+    recovery_seconds, observed, total, unknown_observations, per_accepted_task
+):
+    failed = _attempt("failed", status="failed", human_seconds=4)
+    recovery = _attempt("recovery", phase="recovery", human_seconds=recovery_seconds)
+    metrics = aggregate_task_cost(_ledger(failed, recovery))["groups"][0]["metrics"]
+
+    assert metrics["human_seconds"] == {
+        "observed": observed,
+        "total": total,
+        "unknown_observations": unknown_observations,
+        "per_accepted_task": per_accepted_task,
+    }
+    assert metrics["model_calls"]["total"] == 2
+
+
 def test_missing_usage_remains_unknown_and_does_not_get_a_zero_saving():
     ledger = _ledger(_attempt("initial", status="timeout", usage=None), _attempt("recovered"))
     result = aggregate_task_cost(ledger)["groups"][0]
