@@ -124,6 +124,9 @@ Climbing the evidence ladder is the roadmap:
 
 ## 🤝 Contributing
 
+[First PR · Test recovery time accounting](CONTRIBUTING.md#first-pr) · [Open starter tasks](https://github.com/Audrey-cn/universal-agent-embedding-kit/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22)
+
+
 PRs and issues are welcome — see [`CONTRIBUTING.md`](CONTRIBUTING.md). The one non-negotiable: any metric you add or change must come with its **rung** and an **honest caveat**. Run `bash scripts/setup.sh --verify` (or `ruff check src api mcp tests && mypy src api mcp && pytest --cov=src --cov=api --cov=mcp`) before opening a PR. Security reports: [`SECURITY.md`](SECURITY.md).
 
 ## ⚠️ Limitations (read these)
