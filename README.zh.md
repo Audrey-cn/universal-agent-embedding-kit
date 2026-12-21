@@ -117,6 +117,8 @@ uaek capability matrix
 - [x] **源码发布包、CI 门禁、证据归档**路径
 
 ## 🤝 贡献
+[第一次贡献](CONTRIBUTING.md#first-pr) · [可认领任务](https://github.com/Audrey-cn/universal-agent-embedding-kit/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22)　失败后重试，未记录的人工时间能否与实测零秒区分？用合成账本补测试，无需模型。
+
 
 欢迎 PR 和 issue —— 见 [`CONTRIBUTING.md`](CONTRIBUTING.md)。唯一不可破的规矩:任何新增或改动的指标,都必须带上它的**档位**和**诚实注记**。提 PR 前请跑 `bash scripts/setup.sh --verify`(或 `ruff check src api mcp tests scripts && mypy src api mcp && pytest`)。安全问题报告见 [`SECURITY.md`](SECURITY.md)。
 
